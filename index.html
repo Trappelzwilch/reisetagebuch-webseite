@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reisetagebuch 1954-1955 — Digital Archive</title>
+    
+    <!-- Tailwind CSS for modern fluid responsive utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display for headers, Courier Prime for typed text, Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js for interactive maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Lucide Icons for clean contemporary UI indicators -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Retro travel scrap-book design system styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4efe2; /* Warm paper cream */
+            color: #2b261f; /* Charcoal brown */
+        }
+        
+        .font-retro-serif {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .font-typewriter {
+            font-family: 'Courier Prime', monospace;
+        }
+
+        /* Paper-like textures and aesthetics */
+        .diary-paper {
+            background-color: #fcfaf2;
+            background-image: radial-gradient(#ece3cb 1px, transparent 0);
+            background-size: 24px 24px;
+            box-shadow: 0 10px 25px -5px rgba(43, 38, 31, 0.15), 0 8px 10px -6px rgba(43, 38, 31, 0.15);
+            border: 1px solid #e3dac1;
+        }
+
+        .leather-accent {
+            background-color: #5c3e21;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+        }
+
+        /* 1950s Color filter styling for Leaflet Map */
+        .vintage-map {
+            filter: sepia(0.65) hue-rotate(-15deg) contrast(1.1) saturate(0.85);
+            transition: all 0.5s ease;
+        }
+
+        .vintage-map:hover {
+            filter: sepia(0.35) hue-rotate(-10deg) contrast(1.1) saturate(0.95);
+        }
+
+        /* Polaroid card shadows and layout */
+        .polaroid {
+            background: white;
+            padding: 12px 12px 24px 12px;
+            box-shadow: 0 8px 16px rgba(43, 38, 31, 0.12);
+            border: 1px solid #eae5d8;
+            transform: rotate(var(--r, 0deg));
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .polaroid:hover {
+            transform: rotate(0deg) scale(1.03);
+            box-shadow: 0 12px 24px rgba(43, 38, 31, 0.2);
+            z-index: 10;
+        }
+
+        /* Styled scrollbar for logbook list */
+        .retro-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .retro-scroll::-webkit-scrollbar-track {
+            background: #eae3cd;
+            border-radius: 4px;
+        }
+        .retro-scroll::-webkit-scrollbar-thumb {
+            background: #bdae8c;
+            border-radius: 4px;
+        }
+        .retro-scroll::-webkit-scrollbar-thumb:hover {
+            background: #9d8e6a;
+        }
+
+        /* Handdrawn Stamp visual decorations */
+        .postal-stamp {
+            border: 4px dashed rgba(161, 98, 7, 0.4);
+            border-radius: 4px;
+            color: rgba(161, 98, 7, 0.6);
+            transform: rotate(-8deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-100 selection:text-amber-900">
+
+    <!-- TOP NAVIGATION BAR: Retro Scrapbook Header -->
+    <header class="bg-[#3e2a18] text-[#f4efe2] border-b-4 border-[#c5a880] shadow-md z-40 sticky top-0">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-4">
+            
+            <!-- Brand & Iconography -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-[#c5a880] rounded-full flex items-center justify-center text-[#3e2a18] shadow">
+                    <i data-lucide="compass" class="w-6 h-6 animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-retro-serif font-bold tracking-wide">Wolfi's Reisetagebuch</h1>
+                    <p class="text-xs tracking-widest text-amber-200 uppercase font-mono">1954 — 1955 · Amerika Reise</p>
+                </div>
+            </div>
+
+            <!-- View Modes & Controls -->
+            <div class="flex items-center gap-2 bg-[#2d1e11] p-1 rounded-lg border border-[#5c4024]">
+                <button id="btn-diary" onclick="switchMode('diary')" class="flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 bg-[#c5a880] text-[#3e2a18] shadow">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    Chronologisches Tagebuch
+                </button>
+                <button id="btn-map" onclick="switchMode('map')" class="flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 text-[#c5a880] hover:bg-[#3e2a18]">
+                    <i data-lucide="map" class="w-4 h-4"></i>
+                    Interaktive Karte
+                </button>
+                <button id="btn-original-pdf" onclick="openOriginalDiaryPdf()" class="flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 text-[#c5a880] hover:bg-[#3e2a18]" title="Originalschrift des Reisenden als PDF öffnen">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    Originalschrift
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE APP CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 flex flex-col lg:flex-row gap-6 relative">
+        
+        <!-- SIDEBAR: Interactive Date Logs (Always visible as navigator on desktop) -->
+        <aside class="w-full lg:w-80 flex flex-col shrink-0 gap-4">
+            <!-- Search & Filter Log Card -->
+            <div class="bg-white p-4 rounded-xl shadow-md border border-[#e3dac1]">
+                <h3 class="font-retro-serif font-bold text-lg text-[#3e2a18] mb-3 flex items-center gap-2">
+                    <i data-lucide="search" class="w-4.5 h-4.5 text-amber-700"></i>
+                    Stationen suchen
+                </h3>
+                <div class="relative">
+                    <input id="search-input" onkeyup="filterDiaryEntries()" type="text" placeholder="Ort oder Datum eingeben..." 
+                           class="w-full pl-9 pr-4 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-950 placeholder-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-amber-700"></i>
+                </div>
+            </div>
+
+            <!-- Scrollable List of Travel Dates -->
+            <div class="bg-[#ebdcb9] p-2 rounded-xl shadow-inner border border-[#d8caa5] flex-grow lg:max-h-[70vh] flex flex-col">
+                <div class="p-2 border-b border-[#d8caa5] flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-900 font-mono">Reise-Stationen</span>
+                    <span id="station-count" class="text-xs bg-amber-800 text-amber-50 px-2 py-0.5 rounded-full font-mono">0</span>
+                </div>
+                
+                <div id="logbook-list" class="overflow-y-auto pr-1 flex-grow space-y-1.5 mt-2 retro-scroll">
+                    <!-- Dynamic Date Nodes filled via JavaScript -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTAINER FOR MODES -->
+        <section class="flex-grow flex flex-col min-w-0">
+            
+            <!-- DIARY ENTRY DETAIL VIEW PANEL (Mode 1) -->
+            <div id="diary-mode-panel" class="diary-paper p-6 sm:p-8 rounded-2xl relative shadow-xl flex flex-col justify-between flex-grow">
+                <!-- Retro Stamp Overlay Decorator -->
+                <div class="absolute right-6 top-6 hidden sm:block">
+                    <div class="postal-stamp px-3 py-1 border-2 font-mono text-xs font-bold uppercase tracking-widest text-center">
+                        <div>VIA Transatlantique</div>
+                        <div id="stamp-location" class="text-amber-800 font-bold">WIEN - NY</div>
+                    </div>
+                </div>
+
+                <!-- Diary Document Header -->
+                <div class="border-b-2 border-dashed border-[#e3dac1] pb-4 mb-6">
+                    <div class="flex items-center gap-2 text-amber-800 text-xs font-semibold uppercase tracking-widest font-mono mb-1">
+                        <i data-lucide="calendar" class="w-4 h-4"></i>
+                        <span>Reisezeitraum · 1954/1955</span>
+                    </div>
+                    <h2 id="diary-title" class="font-retro-serif text-3xl sm:text-4xl font-bold text-[#3e2a18] italic">---</h2>
+                </div>
+
+                <!-- Document Body Content & Audio Narrator -->
+                <div class="flex-grow flex flex-col gap-6">
+                    <!-- Text Narration Controls -->
+                    <div class="flex items-center justify-between bg-amber-50 p-2 rounded-lg border border-amber-200">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono text-amber-900 flex items-center gap-1.5">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-800"></i>
+                                Original-Dokument: 
+                                <strong id="diary-filename" class="underline">---</strong>
+                                <span id="loading-file-indicator" class="hidden text-[10px] bg-amber-600 text-white px-1.5 py-0.5 rounded font-mono animate-pulse">LÄDT...</span>
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="readAloud()" class="p-1.5 hover:bg-amber-200 rounded text-amber-900 flex items-center gap-1 text-xs font-medium" title="Tagebuch vorlesen">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                Vorlesen
+                            </button>
+                            <button onclick="stopReading()" class="p-1.5 hover:bg-amber-200 rounded text-amber-900" title="Stopp">
+                                <i data-lucide="square" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Editable Diary Page Content -->
+                    <div class="relative bg-amber-50/40 p-4 rounded-xl border border-amber-100 shadow-inner flex-grow">
+                        <p class="text-xs text-amber-800 uppercase tracking-wider font-mono absolute top-2 right-2 select-none pointer-events-none">Tagebucheditor</p>
+                        <textarea id="diary-text-content" rows="6" oninput="saveLocalChanges()" 
+                                  class="w-full bg-transparent font-typewriter text-base leading-relaxed text-amber-950 focus:outline-none resize-y"></textarea>
+
+                    </div>
+
+                    <!-- Locations Highlight Visited -->
+                    <div>
+                        <h3 class="font-retro-serif text-xl font-bold text-[#3e2a18] mb-3 flex items-center gap-2">
+                            <i data-lucide="map-pin" class="text-amber-800 w-5 h-5"></i>
+                            Besuchte Orte & Stationen an diesem Tag
+                        </h3>
+                        <div id="diary-locations-container" class="flex flex-wrap gap-2">
+                            <!-- Location badges dynamically filled -->
+                        </div>
+                    </div>
+
+                    <!-- Media Grid Polaroid Gallery -->
+                    <div>
+                        <h3 class="font-retro-serif text-xl font-bold text-[#3e2a18] mb-3 flex items-center gap-2">
+                            <i data-lucide="image" class="text-amber-800 w-5 h-5"></i>
+                            Medienfunde & Fotografien
+                        </h3>
+                        <div id="diary-media-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-2">
+                            <!-- Interactive Polaroids filled dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAP VIEW PANEL (Mode 2) -->
+            <div id="map-mode-panel" class="hidden flex-grow flex flex-col h-[75vh] min-h-[500px] bg-white p-2 rounded-2xl shadow-xl border border-[#e3dac1]">
+                <!-- Interactive Map Navigation bar -->
+                <div class="bg-amber-50 p-3 rounded-lg border border-amber-200 mb-2 flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="compass" class="w-5 h-5 text-amber-800 animate-spin-slow"></i>
+                        <span class="font-retro-serif font-bold text-base text-amber-950">Interaktive Reiseroute 1954-1955</span>
+                    </div>
+                    <span class="text-xs bg-amber-800 text-amber-50 px-2.5 py-1 rounded-full font-mono">Klicken Sie auf Pins für Archivdetails</span>
+                </div>
+                <!-- Leaflet Frame -->
+                <div id="map-canvas" class="flex-grow w-full rounded-xl vintage-map z-10 shadow-inner"></div>
+            </div>
+            
+        </section>
+    </main>
+
+    <!-- COMPREHENSIVE LIGHTBOX DIALOG -->
+    <div id="lightbox-modal" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="w-[96vw] h-[92vh] flex flex-col gap-4 relative">
+            <button onclick="closeLightbox()" class="absolute top-2 right-2 z-20 bg-white/15 hover:bg-white/25 text-white rounded-full p-2 transition">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <button id="lightbox-prev" onclick="showLightboxAdjacent(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 z-20 bg-white/15 hover:bg-white/30 text-white rounded-full p-3 transition shadow-lg hidden" title="Vorheriges Bild">
+                <i data-lucide="chevron-left" class="w-8 h-8"></i>
+            </button>
+            <button id="lightbox-next" onclick="showLightboxAdjacent(1)" class="absolute right-3 md:right-[23%] top-1/2 -translate-y-1/2 z-20 bg-white/15 hover:bg-white/30 text-white rounded-full p-3 transition shadow-lg hidden" title="Nächstes Bild">
+                <i data-lucide="chevron-right" class="w-8 h-8"></i>
+            </button>
+            <div id="lightbox-content" class="w-full h-full bg-stone-900 border border-stone-800 rounded-xl overflow-hidden shadow-2xl flex flex-col md:flex-row items-stretch max-h-[92vh]">
+                <!-- Media visual container -->
+                <div class="w-full md:w-[78%] h-[65vh] md:h-full flex items-center justify-center bg-black">
+                    <img id="lightbox-img" class="max-w-full max-h-full object-contain hidden" src="" alt="Photodetail">
+                    <video id="lightbox-video" class="max-w-full max-h-full hidden" controls src=""></video>
+                </div>
+                <!-- Descriptive textual info container -->
+                <div class="w-full md:w-[22%] p-6 text-stone-100 flex flex-col justify-between h-[27vh] md:h-full overflow-y-auto">
+                    <div>
+                        <div class="text-xs text-amber-400 font-mono tracking-widest uppercase mb-1" id="lightbox-date">Tag-Eintrag</div>
+                        <h4 class="font-retro-serif text-2xl font-bold mb-4 border-b border-stone-800 pb-2 text-white" id="lightbox-title">Fotonachweis</h4>
+                        <p class="text-stone-300 font-typewriter text-sm leading-relaxed" id="lightbox-desc">Lade Beschreibung...</p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-800 flex justify-between items-center text-xs text-stone-500 font-mono">
+                        <span id="lightbox-filename">file.png</span>
+                        <span class="bg-amber-900/40 text-amber-300 px-2 py-0.5 rounded" id="lightbox-type">IMG</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER: Credits and Vintage note -->
+    <footer class="bg-[#2d1e11] text-[#bdae8c] text-center py-6 border-t-2 border-[#5c4024] mt-12 text-sm">
+        <p class="font-retro-serif italic">"Ein reicher Schatz an Erinnerungen verblasst nie." — Transatlantik-Überquerung nach Amerika, 1954–1955</p>
+        <p class="text-xs text-[#9c896e] mt-2 font-mono">Digitalisiertes Reise-Archiv &copy; 2026. Entwickelt für historische Wissenschaft & interaktiven Genuss.</p>
+    </footer>
+
+    <!-- INTERACTIVE JAVASCRIPT APP LOGIC -->
+    <script>
+        function openOriginalDiaryPdf() {
+            const pdfUrl = 'documents/Tagebuch.pdf';
+            window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        // EXTERNAL ARCHIVAL SOURCE DATA
+        // Die Reisedaten werden nicht mehr direkt in dieser index.html gepflegt,
+        // sondern aus der Datei data/travel-data.json geladen.
+        let rawTravelData = [];
+
+        function extractTravelRows(jsonData) {
+            // Variante 1: travel-data.json ist direkt ein Array mit Zeilen
+            if (Array.isArray(jsonData)) {
+                return jsonData;
+            }
+
+            // Variante 2: export.json aus Excel-Konvertierung mit sheets-Struktur
+            if (jsonData && jsonData.sheets && typeof jsonData.sheets === 'object') {
+                const sheetNames = Object.keys(jsonData.sheets);
+                const preferredSheetName = sheetNames.find(name =>
+                    name.toLowerCase().includes('reisetagebuch')
+                ) || sheetNames[0];
+
+                const sheetRows = jsonData.sheets[preferredSheetName];
+                if (Array.isArray(sheetRows)) {
+                    return sheetRows;
+                }
+            }
+
+            throw new Error('Die JSON-Struktur passt nicht. Erwartet wird entweder ein Array oder ein Objekt mit sheets.');
+        }
+
+        async function loadTravelData() {
+            const response = await fetch('data/travel-data.json', { cache: 'no-store' });
+
+            if (!response.ok) {
+                throw new Error(`data/travel-data.json konnte nicht geladen werden: HTTP ${response.status}`);
+            }
+
+            const jsonData = await response.json();
+            rawTravelData = extractTravelRows(jsonData);
+
+            if (!Array.isArray(rawTravelData) || rawTravelData.length === 0) {
+                throw new Error('travel-data.json enthält keine verwertbaren Reisedaten.');
+            }
+        }
+
+        const historicalDiaryTexts = {
+            "2.3.1954": "Abfahrt vom winterlich verschneiten Wien am frühen Morgen. Die Reise im gemütlichen Abteil führt uns quer durch die winterlichen Alpen. Zwischenstopp in Zell am See – welch ein herrlicher Ausblick auf das tiefblaue, eisige Wasser! Spät nachts erreichen wir schließlich das geschäftige Genua. Die salzige Seeluft kündigt bereits das große Abenteuer an.",
+            "3.3.1954": "Ganz Genua liegt im morgendlichen Dunst. Wir erkunden das faszinierende Gewirr aus engen Gassen (Caruggi), alten Palazzo-Fassaden und dem bunten, lauten Treiben am riesigen Mittelmeerhafen. Morgen besteigen wir endlich den Luxusdampfer, um den Atlantik zu überqueren. Die Aufregung steigt minütlich.",
+            "4.3.1954": "Einschiffung auf der prachtvollen MS 'Saturnia' der Italian Line! Dieses Schiff ist eine schwimmende Kleinstadt, reich an italienischem Marmor, noblen Sälen und feinster Verpflegung. Als sich das Schiff langsam vom Kai löst, blicken wir wehmütig auf Genua zurück. Die weite Reise ins Ungewisse hat begonnen.",
+            "5.3.1954": "Ein jugendlicher Seetag im sonnigen Ligurischen Meer. Wir gewöhnen uns an das sanfte Schaukeln des Schiffes, das feine Gedeck im Speisesaal und die frische Atlantikbrise.",
+            "6.3.1954": "Ankunft im Golf von Neapel unter strahlendem Frühlingshimmel. Der schlummernde Vesuv ragt am Horizont empor. Wir machen einen eindrucksvollen Landausflug in das antike Pompeji. Die konservierten Spuren römischen Lebens rauben uns schlichtweg den Atem. Abends gleitet die Saturnia wieder hinaus aufs offene Meer.",
+            "7.3.1954": "Palermo begrüßt uns mit sizilianischer Lebensfreude. Ein wunderschöner Ausflug durch prächtige normannische Paläste und duftende Zitronenhaine. Die Kulturlandschaften hier im Süden Europas sind tief beeindruckend.",
+            "8.3.1954": "Wir passieren die berühmte Straße von Gibraltar. Der monumentale Kalksteinfelsen ragt majestätisch aus dem Nebel des Atlantiks. Ein symbolischer Abschied von Europa – nun gibt es für Tage nur noch das unendliche Blau des Ozeans.",
+            "9.3.1954": "Zwischenstopp in Lissabon, Portugal. Die bunten Kacheln der Altstadt glänzen im feuchten Seewind. Nach einem Spaziergang durch die malerischen Gassen lichtet die Saturnia endgültig die Anker für die große Atlantik-Überquerung nach Amerika.",
+            "10.3.1954": "Der unendliche Ozean liegt vor uns. Erste Wellenberge türmen sich auf. Das Leben an Bord hat seinen eigenen Rhythmus gefunden.",
+            "11.3.1954": "Ein stürmischer Tag auf dem Atlantik. Gischt spritzt bis an die Decksfenster. Wir lauschen dem tiefen Grollen der Schiffsmotoren.",
+            "16.3.1954": "Nach tagelangem Kreuzen durch dichten, eisigen Seenebel erblicken wir endlich Land! Halifax in Kanada empfängt uns frostig und weiß zugeschneit. Dennoch ist die Erleichterung, nach der Atlantiküberquerung wieder festen Boden unter den Füßen zu haben, unbeschreiblich groß.",
+            "18.3.1954": "Einzug im New Yorker Hafen! Wir stehen fassungslos an Deck, als die Freiheitsstatue aus dem Morgennebel auftaucht. Die berühmte Skyline von Manhattan raubt uns schlichtweg den Atem – Wolkenkratzer wie Kathedralen aus Glas und Stahl. Wir stürzen uns sofort in das bunte, laute Meer aus gelben Taxis und Leuchtreklamen am Times Square.",
+            "19.3.1954": "Erste Erkundungen im Herzen Manhattans. Der Puls dieser Stadt ist elektrisierend. Wir besuchen das Empire State Building und blicken ehrfürchtig hinab.",
+            "20.3.1954": "Fahrt in die elegante Bundeshauptstadt Washington D.C. mit ihren klassizistischen Monumenten. Wir besichtigen das Weiße Haus, das Kapitol und das ehrfurchtgebietende Lincoln Memorial. Nachmittags reisen wir zum idyllischen Landsitz von George Washington nach Mount Vernon am Potomac River.",
+            "21.3.1954": "Ankunft an der Syracuse University im Bundesstaat New York. Der efeuumrankte Backstein-Campus wird für die nächsten Monate unsere Heimat und Arbeitsstelle sein. Die Modernität des amerikanischen Universitätslebens ist für uns Europäer absolut faszinierend.",
+            "Ostern 1954": "Die festlichen Ostertage brechen an. Die Natur erwacht im Bundesstaat New York und wir planen eine mehrtägige Entdeckungsreise in die geschichtsträchtigen Kulturstädte der Ostküste.",
+            "Osterreise 1954 - 1. Tag": "Erster Tag der großen Osterreise. Die moderne Reiseverbindung führt uns im luxuriösen Schnellzug in Richtung Süden nach Philadelphia. Wir genießen die weiten Waldlandschaften.",
+            "Osterreise 1954 - 2. Tag": "Philadelphia – die Wiege der Nation. Wir besichtigen ehrfürchtig die Independence Hall und die legendäre Liberty Bell. Hier ist die amerikanische Unabhängigkeitsgeschichte an jeder Straßenecke spürbar. Abends spazieren wir durch die gepflasterten Gassen.",
+            "Osterreise 1954 - 3. Tag": "Weiterfahrt nach Scranton im Norden Pennsylvanias. Die vom Bergbau geprägte Industriestadt besitzt einen ganz eigenen, herben Charme. Nachmittags besichtigen wir die gewaltigen Industrieanlagen.",
+            "1.5.1954": "Ausflug nach Fulton und zum majestätischen Lake Ontario. Der See ist so gewaltig, dass er wie ein echtes Weltmeer wirkt. Wir beziehen unsere vorübergehende Unterkunft in der 172 Third Street – ein wunderschönes, typisch amerikanisches Holzhaus mit breiter Veranda.",
+            "Thousand Islands 1954": "Sommerliche Urlaubsreise zu den 'Thousand Islands' an der kanadischen Grenze. Alexandria Bay ist unser idealer Ausgangspunkt. Wir mieten ein Motorboot und gleiten stundenlang zwischen den smaragdgrünen Inseln und luxuriösen Schlössern (wie Boldt Castle) umher. Ein echtes Naturparadies.",
+            "September 1954": "Große Herbstreise im herrlichen 'Indian Summer'. Wir bewundern Buffalo am gewaltigen Eriesee, bevor wir die weltberühmten Niagara-Fälle besichtigen. Das Tosen des herabstürzenden Wassers ist ohrenbetäubend und die Gischt hüllt uns komplett ein. Anschließend besuchen wir den Letchworth State Park – den beeindruckenden 'Grand Canyon des Ostens' mit seinen tiefen Schluchten und goldenen Laubwäldern.",
+            "November 1954": "Besuch der historischen Landeshauptstadt Albany mit ihren prachtvollen Regierungsgebäuden. Anschließend erhalten wir eine exklusive Werksführung bei der 'Sealright Container Company' in Fulton. Die gigantische, hochautomatisierte Massenproduktion von Verpackungsgütern veranschaulicht uns die enorme Kraft der US-Wirtschaftskraft.",
+            "Dezember 1954": "Der klirrend kalte Winter zieht in Fulton ein. Die verschneite 3rd Street strahlt im warmen Lichterglanz der amerikanischen Weihnachtsdekorationen. Ein gemütlicher Jahreswechsel voller Dankbarkeit für all diese Erlebnisse.",
+            "Februar 1955": "Forschungsreise in die industriellen Zentren des Mittleren Westens. Wir besichtigen die beeindruckende Sealright-Fabrik im tiefen Schnee und halten unsere Beobachtungen fest.",
+            "17.2.1955": "Arbeitstage in Fulton. Wir bereiten unsere Rückreise vor, sortieren Hunderte von Fotografien und schreiben Berichte.",
+            "19.2.1955": "Der Winterwind peitscht über den gefrorenen Lake Ontario. Die Landschaft liegt unter einer meterhohen Decke aus Eis und Schnee.",
+            "25.2.1955": "Letzter Tag an der Syracuse University. Wir verabschieden uns von neugewonnenen amerikanischen Kollegen und Freunden.",
+            "26.2.1955": "Fahrt von Syracuse nach Cleveland, Ohio. Wir durchqueren den winterlichen Staat Pennsylvania. In Cleveland angekommen, bewundern wir das geschäftige Treiben im Stadtkern.",
+            "27.2.1955": "Wir erreichen Detroit, Michigan – die 'Motor City'. Die enorme Dichte an Autowerken und Wolkenkratzern prägt das urbane Bild auf imposante Weise.",
+            "28.2.1955": "Ein technischer Traumtag! Vormittags besichtigen wir das hochmoderne Plymouth-Montagewerk in Detroit und erleben die Geburtsstunde legendärer Straßenkreuzer am Fließband. Nachmittags geht es zurück nach Cleveland, wo wir das Forschungszentrum von General Electric im Nela Park besuchen – die Geburtsstätte moderner Beleuchtungskunst.",
+            "1.3.1955": "Besuch der weltberühmten Ford-Werke in Dearborn, Michigan. Das gewaltige River-Rouge-Werk gleicht einer eigenständigen Stadt aus Eisen und Rauch. Hier wurde der amerikanische Traum der Massenmobilität geboren.",
+            "2.3.1955": "Pittsburgh – die rauchige Welthauptstadt des Stahls. Gewaltige Hochöfen brennen am Ufer des Ohio-Flusses, während Dutzende von Brücken die neblige Flusslandschaft überspannen. Ein Symbol der industriellen Ära.",
+            "3.3.1955": "Wir reisen weiter durch Pennsylvania. Die Landschaften ziehen im schnellen Tempo des Expresszuges an unseren Fenstern vorbei.",
+            "4.3.1955": "Kurzer Zwischenstopp auf dem Weg an die Küste. Wir ordnen unsere Notizen und blicken glücklich auf das Erreichte zurück.",
+            "5.3.-7.3.1955": "Ein herzlicher Abschiedsbesuch in Washington D.C. Wir spazieren ein letztes Mal über die prächtige National Mall und genießen die klassische Schönheit der Regierungsbauten.",
+            "7.3.1955 abends": "Letzte Vorbereitungen in Washington. Die Koffer sind gepackt für die große Überfahrt zurück nach Europa.",
+            "8.3.1955": "Fahrt von Washington zurück nach New York City. Mit jedem Kilometer wächst unsere Wehmut über das Ende dieser unvergesslichen Zeit.",
+            "9.3.1955": "Letzter Tag auf amerikanischem Boden. Wir spazieren wehmütig durch Manhattan und atmen noch einmal den Geist dieser Metropole ein.",
+            "10.3.-11.3.1955": "Wir nehmen endgültig Abschied von New York City. Ein zeitloser Moment am Broadway, letzte Souvenir-Einkäufe im Central Park.",
+            "12.3.1955": "Einschiffung auf dem legendären Luxusliner 'SS Liberté' der French Line. Die gewaltigen Wolkenkratzer von Manhattan versinken langsam am fernen Horizont, während das prachtvolle Schiff Kurs auf Europa nimmt. Eine Ära der Entdeckungen geht zu Ende.",
+            "13.3.1955": "Ruhiger Seetag mitten auf dem stürmischen Nordatlantik. Wir schwelgen an Bord der Liberté in feinsten französischen Kulinarik-Künsten und blicken dankbar zurück auf ein unvergessliches Jahr in Amerika."
+        };
+
+        // Complete structured hierarchical dataset compiled automatically from Excel row listings
+        let diaryEntries = [];
+        let activeIndex = 0;
+        let activeMode = 'diary';
+        let mapInstance = null;
+        let mapMarkers = [];
+        let activeSpeechUtterance = null;
+        let lightboxMediaList = [];
+        let lightboxMediaIndex = -1;
+        let lightboxDateStr = '';
+
+        // Automatically compile raw Excel listings into clean hierarchies
+        function compileDiaryData() {
+            diaryEntries = [];
+            const tempDiary = {};
+            
+            rawTravelData.forEach(row => {
+                const dateStr = row["Ebene 1"];
+                if (!dateStr) return; // skip headers
+                
+                if (!tempDiary[dateStr]) {
+                    tempDiary[dateStr] = {
+                        date: dateStr,
+                        textDoc: `${dateStr}.txt`,
+                        locations: {}
+                    };
+                }
+                
+                const locStr = row["Ebene 2"];
+                const mediaStr = row["Ebene 3"];
+                const link1 = row["Link #1"];
+                const link2 = row["Link #2"];
+                
+                if (!locStr && !mediaStr && link1 && link1.endsWith('.txt')) {
+                    tempDiary[dateStr].textDoc = link1;
+                    return;
+                }
+                
+                if (locStr) {
+                    if (!tempDiary[dateStr].locations[locStr]) {
+                        tempDiary[dateStr].locations[locStr] = {
+                            name: locStr,
+                            media: []
+                        };
+                    }
+                    
+                    if (mediaStr) {
+                        tempDiary[dateStr].locations[locStr].media.push({
+                            filename: mediaStr,
+                            link1: link1,
+                            link2: link2
+                        });
+                    }
+                }
+            });
+            
+            // Map keys back to a chronological sorted array preserving natural chronological excel ordering
+            const seen = new Set();
+            rawTravelData.forEach(row => {
+                const dateStr = row["Ebene 1"];
+                if (dateStr && !seen.has(dateStr)) {
+                    seen.add(dateStr);
+                    const entry = tempDiary[dateStr];
+                    entry.locations = Object.values(entry.locations);
+                    diaryEntries.push(entry);
+                }
+            });
+
+            // Initialize custom texts or load local storage user edits
+            diaryEntries.forEach(entry => {
+                const localSaved = localStorage.getItem(`diary_saved_${entry.date}`);
+                if (localSaved) {
+                    entry.customText = localSaved;
+                    entry.isLoadedFromSource = true;
+                } else {
+                    entry.customText = historicalDiaryTexts[entry.date] || 
+                        `Tagebucheintrag für den ${entry.date}. Forschungsarbeiten und Reisen in der Region ${entry.locations.map(l => l.name).join(', ') || 'Nordamerika'}.`;
+                    entry.isLoadedFromSource = false; // Will trigger fetch attempt on select
+                }
+            });
+        }
+
+        // Initialize Web Application on DOM load
+        window.onload = async function() {
+            try {
+                await loadTravelData();
+                compileDiaryData();
+                lucide.createIcons();
+                
+                // Render sidebar log nodes
+                renderLogbookList();
+                
+                // Display first active entry
+                if (diaryEntries.length > 0) {
+                    selectEntry(0);
+                }
+                
+                // Update counts
+                document.getElementById('station-count').innerText = diaryEntries.length;
+            } catch (error) {
+                console.error('Fehler beim Starten der Webseite:', error);
+                const list = document.getElementById('logbook-list');
+                if (list) {
+                    list.innerHTML = `
+                        <div class="bg-red-50 border border-red-200 text-red-800 rounded-lg p-3 text-sm font-mono">
+                            Die Reisedaten konnten nicht geladen werden.<br>
+                            Bitte prüfen: <strong>data/travel-data.json</strong>
+                        </div>
+                    `;
+                }
+                alert('Die Reisedaten konnten nicht geladen werden. Bitte prüfen, ob data/travel-data.json vorhanden ist und die Seite über einen Webserver läuft.');
+            }
+        };
+
+        // Switch application modes
+        function switchMode(mode) {
+            activeMode = mode;
+            
+            const btnDiary = document.getElementById('btn-diary');
+            const btnMap = document.getElementById('btn-map');
+            const panelDiary = document.getElementById('diary-mode-panel');
+            const panelMap = document.getElementById('map-mode-panel');
+            
+            if (mode === 'diary') {
+                btnDiary.className = "flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 bg-[#c5a880] text-[#3e2a18] shadow";
+                btnMap.className = "flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 text-[#c5a880] hover:bg-[#3e2a18]";
+                panelDiary.classList.remove('hidden');
+                panelMap.classList.add('hidden');
+                stopReading();
+            } else {
+                btnMap.className = "flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 bg-[#c5a880] text-[#3e2a18] shadow";
+                btnDiary.className = "flex items-center gap-2 px-4 py-1.5 rounded text-sm font-medium transition-all duration-200 text-[#c5a880] hover:bg-[#3e2a18]";
+                panelMap.classList.remove('hidden');
+                panelDiary.classList.add('hidden');
+                stopReading();
+                
+                // Initialize map with short timeout to guarantee render dimensions
+                setTimeout(() => {
+                    initInteractiveMap();
+                }, 100);
+            }
+        }
+
+        // Render Sidebar Nodes
+        function renderLogbookList(filterTerm = '') {
+            const container = document.getElementById('logbook-list');
+            container.innerHTML = '';
+            
+            diaryEntries.forEach((entry, idx) => {
+                const locationsText = entry.locations.map(l => l.name).join(' ');
+                if (filterTerm && 
+                    !entry.date.toLowerCase().includes(filterTerm.toLowerCase()) && 
+                    !locationsText.toLowerCase().includes(filterTerm.toLowerCase())) {
+                    return; // Search filter mismatch
+                }
+
+                const isActive = idx === activeIndex;
+                const dateBtn = document.createElement('button');
+                dateBtn.className = `w-full text-left p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1 ${
+                    isActive 
+                    ? 'bg-[#3e2a18] text-[#f4efe2] border-[#3e2a18] shadow-md transform translate-x-1' 
+                    : 'bg-amber-50 text-amber-950 border-amber-200 hover:bg-amber-100'
+                }`;
+                
+                dateBtn.onclick = () => selectEntry(idx);
+                
+                // Date label
+                const dateHeader = document.createElement('div');
+                dateHeader.className = "flex items-center justify-between";
+                
+                const dateSpan = document.createElement('span');
+                dateSpan.className = "font-retro-serif font-bold text-sm tracking-wide";
+                dateSpan.innerText = entry.date;
+                
+                const badge = document.createElement('span');
+                badge.className = `text-[10px] px-1.5 py-0.5 rounded uppercase font-mono tracking-wider ${
+                    isActive ? 'bg-amber-700 text-amber-100' : 'bg-amber-200 text-amber-900'
+                }`;
+                badge.innerText = entry.locations.length > 0 ? `${entry.locations.length} Orte` : 'Seetag';
+
+                dateHeader.appendChild(dateSpan);
+                dateHeader.appendChild(badge);
+                dateBtn.appendChild(dateHeader);
+
+                // Small location preview lines
+                if (entry.locations.length > 0) {
+                    const locPreview = document.createElement('div');
+                    locPreview.className = `text-xs truncate font-mono ${isActive ? 'text-amber-200' : 'text-amber-800'}`;
+                    locPreview.innerText = entry.locations.map(l => l.name).join(' → ');
+                    dateBtn.appendChild(locPreview);
+                }
+
+                container.appendChild(dateBtn);
+            });
+        }
+
+        // Filter Sidebar Listings
+        function filterDiaryEntries() {
+            const term = document.getElementById('search-input').value;
+            renderLogbookList(term);
+        }
+
+        // Display Chosen Diary Entry details with dynamic text fetching from ./documents
+        async function selectEntry(index) {
+            activeIndex = index;
+            const entry = diaryEntries[index];
+            stopReading();
+            
+            renderLogbookList(document.getElementById('search-input').value);
+
+            document.getElementById('diary-title').innerText = `${entry.date} — Reisebericht`;
+            document.getElementById('diary-filename').innerText = entry.textDoc || '---';
+            
+            const locName = entry.locations.length > 0 ? entry.locations[0].name.split(' ')[0] : 'Atlantik';
+            document.getElementById('stamp-location').innerText = locName.toUpperCase();
+
+            const textArea = document.getElementById('diary-text-content');
+            const loadingIndicator = document.getElementById('loading-file-indicator');
+
+            // WICHTIG: Der Originaltext wird immer aus dem relativen Verzeichnis ./documents geladen.
+            // Demo-/Fallback-Texte und alte localStorage-Einträge werden hier bewusst NICHT verwendet.
+            textArea.disabled = true;
+            loadingIndicator.classList.remove('hidden');
+            textArea.value = entry.textDoc
+                ? `Lade Original-Textdokument aus documents/${entry.textDoc} ...`
+                : 'Kein Original-Textdokument für diesen Eintrag angegeben.';
+
+            if (entry.textDoc) {
+                try {
+                    const targetUrl = `documents/${encodeURIComponent(entry.textDoc)}`;
+                    const response = await fetch(targetUrl, { cache: 'no-store' });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status} beim Laden von ${targetUrl}`);
+                    }
+
+                    const fetchedText = await response.text();
+                    entry.customText = fetchedText && fetchedText.trim()
+                        ? fetchedText
+                        : `[Die Datei documents/${entry.textDoc} ist leer.]`;
+                } catch (err) {
+                    console.error('Fehler beim Laden der Original-Textdatei:', err);
+                    entry.customText =
+                        `Originaldatei konnte nicht geladen werden:\n\n` +
+                        `documents/${entry.textDoc}\n\n` +
+                        `Wichtig: Öffnen per Doppelklick als file:///... blockiert fetch() in vielen Browsern.\n` +
+                        `Starte die Seite aus dem Projektordner über einen kleinen lokalen Webserver, z.B.:\n\n` +
+                        `cd "C:\\Users\\gunth\\GoogleDrive\\Meine Ablage\\150.Project\\PRJ26007_Reisetagebuch_USA\\10_Repositories\\reisetagebuch-website-test"\n` +
+                        `python -m http.server 8000\n\n` +
+                        `Dann im Browser öffnen: http://localhost:8000/`;
+                }
+            } else {
+                entry.customText = 'Kein Original-Textdokument für diesen Eintrag angegeben.';
+            }
+
+            loadingIndicator.classList.add('hidden');
+            textArea.disabled = false;
+            textArea.value = entry.customText;
+
+            const locContainer = document.getElementById('diary-locations-container');
+            locContainer.innerHTML = '';
+            
+            if (entry.locations.length === 0) {
+                const emptyBadge = document.createElement('span');
+                emptyBadge.className = "text-sm italic text-amber-800 font-mono";
+                emptyBadge.innerText = "Transatlantik-Überquerung auf See (keine Landstation)";
+                locContainer.appendChild(emptyBadge);
+            } else {
+                entry.locations.forEach(loc => {
+                    const badge = document.createElement('button');
+                    badge.className = "px-3 py-1.5 bg-[#ebdcb9] hover:bg-[#d8caa5] text-amber-950 font-retro-serif rounded-lg border border-amber-300 text-sm font-medium flex items-center gap-1.5 shadow-sm transition";
+                    badge.innerHTML = `<i data-lucide="map-pin" class="w-4 h-4 text-amber-800"></i> ${loc.name}`;
+                    badge.onclick = () => {
+                        switchMode('map');
+                        const coords = locationCoords[loc.name];
+                        if (coords && mapInstance) {
+                            mapInstance.setView(coords, 10);
+                            mapMarkers.forEach(m => {
+                                if (m.getLatLng().lat === coords[0] && m.getLatLng().lng === coords[1]) {
+                                    m.openPopup();
+                                }
+                            });
+                        }
+                    };
+                    locContainer.appendChild(badge);
+                });
+            }
+
+            const mediaGrid = document.getElementById('diary-media-grid');
+            mediaGrid.innerHTML = '';
+            let hasMedia = false;
+            let rot = -4;
+            const entryMediaList = [];
+            
+            entry.locations.forEach(loc => {
+                loc.media.forEach(m => {
+                    hasMedia = true;
+                    entryMediaList.push(m);
+                    const mediaIndex = entryMediaList.length - 1;
+                    rot = (rot + 3) % 7;
+                    const pCard = document.createElement('div');
+                    pCard.className = "polaroid cursor-pointer transform hover:scale-105 transition-all duration-200";
+                    pCard.style.setProperty('--r', `${rot}deg`);
+                    const isVideo = m.filename.toLowerCase().endsWith('.mp4');
+                    const mediaWrap = document.createElement('div');
+                    mediaWrap.className = "w-full h-40 bg-stone-100 overflow-hidden relative border border-stone-200 flex items-center justify-center";
+                    const encodedMediaFile = encodeURIComponent(m.filename);
+                    if (isVideo) {
+                        mediaWrap.innerHTML = `
+                            <div class="absolute inset-0 bg-stone-900/40 flex items-center justify-center z-10">
+                                <span class="bg-amber-800/90 text-white rounded-full p-2 shadow-lg"><i data-lucide="play" class="w-6 h-6"></i></span>
+                            </div>
+                            <video class="w-full h-full object-cover" src="videos/${encodedMediaFile}" muted preload="metadata"></video>
+                        `;
+                    } else {
+                        const fallbackUrl = `https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=400&q=80`;
+                        mediaWrap.innerHTML = `
+                            <img class="w-full h-full object-cover select-none" src="images/${encodedMediaFile}" 
+                                 onerror="this.onerror=null; this.src='${fallbackUrl}'; this.style.filter='sepia(0.6) contrast(1.1)';" alt="${m.filename}">
+                        `;
+                    }
+                    const caption = document.createElement('div');
+                    caption.className = "mt-3 text-center font-typewriter text-xs text-stone-700 font-bold border-t border-stone-100 pt-2 tracking-tight line-clamp-2";
+                    caption.innerText = m.filename.substring(5).replace(/_/g, ' ').replace(/\.[^/.]+$/, "");
+                    pCard.appendChild(mediaWrap);
+                    pCard.appendChild(caption);
+                    pCard.onclick = () => openLightbox(m, entry.date, entryMediaList, mediaIndex);
+                    mediaGrid.appendChild(pCard);
+                });
+            });
+
+            if (!hasMedia) {
+                mediaGrid.innerHTML = `
+                    <div class="col-span-full py-8 text-center bg-amber-50/20 rounded-xl border border-dashed border-amber-200">
+                        <i data-lucide="camera-off" class="w-10 h-10 text-amber-700/40 mx-auto mb-2"></i>
+                        <p class="text-sm font-typewriter italic text-amber-800">Keine Fotoarchive für dieses Reisedatum im Logbuch vorhanden.</p>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        // Save customized edited text logs locally on-the-fly
+        function saveLocalChanges() {
+            const entry = diaryEntries[activeIndex];
+            const editedText = document.getElementById('diary-text-content').value;
+            entry.customText = editedText;
+            localStorage.setItem(`diary_saved_${entry.date}`, editedText);
+        }
+
+        // TTS Reader Voice synthesis in authentic native german voice
+        function readAloud() {
+            const textToSpeak = document.getElementById('diary-text-content').value;
+            if (!textToSpeak) return;
+
+            // Stop ongoing speech
+            window.speechSynthesis.cancel();
+
+            activeSpeechUtterance = new SpeechSynthesisUtterance(textToSpeak);
+            activeSpeechUtterance.lang = 'de-DE';
+            
+            // Locate a beautiful German reading voice
+            const voices = window.speechSynthesis.getVoices();
+            const deVoice = voices.find(voice => voice.lang.includes('DE') || voice.lang.includes('de'));
+            if (deVoice) activeSpeechUtterance.voice = deVoice;
+            
+            window.speechSynthesis.speak(activeSpeechUtterance);
+        }
+
+        function stopReading() {
+            window.speechSynthesis.cancel();
+        }
+
+        // Polaroid Lightbox handling
+        async function openLightbox(mediaObj, dateStr, mediaList = null, mediaIndex = -1) {
+            if (Array.isArray(mediaList)) {
+                lightboxMediaList = mediaList;
+                lightboxMediaIndex = mediaIndex;
+                lightboxDateStr = dateStr;
+            }
+
+            const modal = document.getElementById('lightbox-modal');
+            const lightboxImg = document.getElementById('lightbox-img');
+            const lightboxVid = document.getElementById('lightbox-video');
+            const lTitle = document.getElementById('lightbox-title');
+            const lDesc = document.getElementById('lightbox-desc');
+            const lDate = document.getElementById('lightbox-date');
+            const lFilename = document.getElementById('lightbox-filename');
+            const lType = document.getElementById('lightbox-type');
+            updateLightboxNavigationButtons();
+
+            lDate.innerText = `Reisetagebuch — ${dateStr}`;
+            lFilename.innerText = mediaObj.filename;
+
+            // Falls von einem vorherigen Bild noch ein PDF-Link in der Lightbox steht: entfernen.
+            const existingPdfLink = document.getElementById('lightbox-pdf-link');
+            if (existingPdfLink) {
+                existingPdfLink.remove();
+            }
+
+            // Format nice human title
+            const prettyTitle = mediaObj.filename.substring(5).replace(/_/g, ' ').replace(/\.[^/.]+$/, "");
+            lTitle.innerText = prettyTitle;
+
+            // Zuerst einen neutralen Ladehinweis anzeigen.
+            // Link #2 kann eine Textdatei (*.txt) oder ein PDF-Dokument (*.pdf) sein.
+            lDesc.innerText = mediaObj.link2
+                ? `Prüfe Zusatzdokument: documents/${mediaObj.link2} ...`
+                : `Keine separate Bildbeschreibung oder PDF-Datei angegeben.`;
+
+            const isVideo = mediaObj.filename.toLowerCase().endsWith('.mp4');
+            const encodedMediaFile = encodeURIComponent(mediaObj.filename);
+
+            if (isVideo) {
+                lightboxImg.classList.add('hidden');
+                lightboxVid.classList.remove('hidden');
+                lightboxVid.src = `videos/${encodedMediaFile}`;
+                lightboxVid.onerror = () => {
+                    lDesc.innerText = `Video konnte nicht geladen werden: videos/${mediaObj.filename}`;
+                };
+                lType.innerText = "MP4 VIDEO";
+            } else {
+                lightboxVid.classList.add('hidden');
+                lightboxImg.classList.remove('hidden');
+                lightboxImg.src = `images/${encodedMediaFile}`;
+                lightboxImg.onerror = () => {
+                    lDesc.innerText = `Bild konnte nicht geladen werden: images/${mediaObj.filename}`;
+                };
+                lType.innerText = "PHOTOGRAPHIE";
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+
+            // Zugehörige Textdatei oder PDF-Datei zum Bild/Video laden/verlinken.
+            // In den Excel-/Mindmap-Daten steht diese Datei in "Link #2", z.B.
+            // "4210_FEB_55_Fahrt Syracuse Cleveland.PNG.txt" oder
+            // "Sealright Container Company Fulton NY.pdf".
+            if (mediaObj.link2) {
+                const link2Lower = mediaObj.link2.toLowerCase();
+                const docUrl = `documents/${encodeURIComponent(mediaObj.link2)}`;
+
+                if (link2Lower.endsWith('.txt')) {
+                    try {
+                        const response = await fetch(docUrl, { cache: 'no-store' });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status} beim Laden von ${docUrl}`);
+                        }
+
+                        const imageText = await response.text();
+                        lDesc.innerText = imageText && imageText.trim()
+                            ? imageText
+                            : `[Die Datei documents/${mediaObj.link2} ist leer.]`;
+                    } catch (err) {
+                        console.error('Fehler beim Laden der Bildbeschreibung:', err);
+                        lDesc.innerText =
+                            `Bildbeschreibung konnte nicht geladen werden:\n\n` +
+                            `documents/${mediaObj.link2}\n\n` +
+                            `Prüfen: Liegt die Datei exakt mit diesem Namen im Ordner documents? ` +
+                            `Die Groß-/Kleinschreibung, Leerzeichen und Endung müssen exakt stimmen.`;
+                    }
+                } else if (link2Lower.endsWith('.pdf')) {
+                    lDesc.innerText =
+                        `Zu diesem Bild ist ein PDF-Dokument hinterlegt:\n\n` +
+                        `${mediaObj.link2}\n\n` +
+                        `Über den folgenden Link kann das Dokument geöffnet werden.`;
+
+                    const pdfLink = document.createElement('a');
+                    pdfLink.id = 'lightbox-pdf-link';
+                    pdfLink.href = docUrl;
+                    pdfLink.target = '_blank';
+                    pdfLink.rel = 'noopener noreferrer';
+                    pdfLink.className = 'inline-flex items-center gap-2 mt-4 px-4 py-2 rounded bg-amber-700 hover:bg-amber-600 text-white text-sm font-semibold transition';
+                    pdfLink.innerHTML = '<i data-lucide="file-text" class="w-4 h-4"></i> PDF öffnen';
+                    lDesc.insertAdjacentElement('afterend', pdfLink);
+                    lType.innerText = 'PDF-DOKUMENT';
+                    lucide.createIcons();
+                } else {
+                    lDesc.innerText =
+                        `Zusatzdokument vorhanden, aber Dateityp wird noch nicht automatisch verarbeitet:\n\n` +
+                        `documents/${mediaObj.link2}`;
+                }
+            }
+        }
+
+        function updateLightboxNavigationButtons() {
+            const prevBtn = document.getElementById('lightbox-prev');
+            const nextBtn = document.getElementById('lightbox-next');
+            const canNavigate = Array.isArray(lightboxMediaList) && lightboxMediaList.length > 1;
+
+            if (!prevBtn || !nextBtn) return;
+
+            if (canNavigate) {
+                prevBtn.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
+            } else {
+                prevBtn.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+            }
+        }
+
+        function showLightboxAdjacent(direction) {
+            if (!Array.isArray(lightboxMediaList) || lightboxMediaList.length <= 1) return;
+
+            lightboxMediaIndex = (lightboxMediaIndex + direction + lightboxMediaList.length) % lightboxMediaList.length;
+            const nextMedia = lightboxMediaList[lightboxMediaIndex];
+            openLightbox(nextMedia, lightboxDateStr, lightboxMediaList, lightboxMediaIndex);
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            const lightboxVid = document.getElementById('lightbox-video');
+            lightboxVid.pause();
+            lightboxVid.removeAttribute('src');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const modal = document.getElementById('lightbox-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+
+            if (event.key === 'ArrowLeft') {
+                showLightboxAdjacent(-1);
+            } else if (event.key === 'ArrowRight') {
+                showLightboxAdjacent(1);
+            } else if (event.key === 'Escape') {
+                closeLightbox();
+            }
+        });
+
+
+
+        // Geografische Koordinaten für die interaktive Karte.
+        // Wichtig: Diese Liste muss vorhanden sein, sonst können keine Pins gesetzt werden.
+        // Schiffe ohne konkrete Landstation wie "Saturnia" und "Liberte" werden bewusst nicht bepinnt.
+        const locationCoords = {
+            "Zugfahr Wien - Genua": [47.8095, 13.0550],
+            "Genua": [44.4056, 8.9463],
+            "Cannes": [43.5528, 7.0174],
+            "Neapel": [40.8518, 14.2681],
+            "Palermo": [38.1157, 13.3615],
+            "Gibraltar": [36.1408, -5.3536],
+            "Lissabon": [38.7223, -9.1393],
+            "Halifax Canada": [44.6488, -63.5752],
+            "New York City NY": [40.7128, -74.0060],
+            "Washington DC": [38.9072, -77.0369],
+            "Mount Vernon VA": [38.7079, -77.0861],
+            "Syracuse NY": [43.0481, -76.1474],
+            "Reise nach Philadelphia": [40.4406, -74.1000],
+            "Philadelphia PA": [39.9526, -75.1652],
+            "Scranton NY": [41.4090, -75.6624],
+            "Fulton NY": [43.3228, -76.4172],
+            "172 3rd Street Fulton NY": [43.3228, -76.4172],
+            "Lake Ontario": [43.4553, -76.5105],
+            "Thousand Islands NY": [44.3359, -75.9177],
+            "Watertown NY": [43.9748, -75.9108],
+            "Alexandria Bay NY": [44.3359, -75.9177],
+            "Buffalo NY": [42.8864, -78.8784],
+            "Niagara Fälle NY": [43.0962, -79.0377],
+            "Letchworth National Park NY": [42.5797, -78.0511],
+            "Albany NY": [42.6526, -73.7562],
+            "Sealright Container Company Fulton NY": [43.3228, -76.4172],
+            "Cleveland OH": [41.4993, -81.6944],
+            "Detroit MI": [42.3314, -83.0458],
+            "Plymouth Assembly Plant Detroit MI": [42.3834, -83.1024],
+            "Plymouth": [42.3834, -83.1024],
+            "General Electric Nela Park Cleveland OH": [41.5317, -81.5707],
+            "Ford Dearborn MI": [42.3223, -83.1763],
+            "Akron": [41.0814, -81.5190],
+            "Pittsburg PA": [40.4406, -79.9959],
+            "Fahrt nach NYC": [40.7128, -74.0060]
+        };
+
+        const excludedMapPinLocations = new Set(["Saturnia", "Liberte", "Liberté"]);
+
+        const locationDisplayNames = {
+            "Plymouth Assembly Plant Detroit MI": "Plymouth",
+            "Plymouth": "Plymouth"
+        };
+
+        const supplementalMapPins = [
+            {
+                name: "Cannes",
+                date: "4.3.1954",
+                coords: [43.5528, 7.0174],
+                entryDate: "4.3.1954",
+                description: "Zusätzlicher Karten-Pin an der Côte d’Azur für die Reiseroute entlang der Mittelmeerküste."
+            }
+        ];
+
+        function normalizeLocationName(locationName) {
+            return (locationName || '').trim();
+        }
+
+        function isExcludedMapPinLocation(locationName) {
+            return excludedMapPinLocations.has(normalizeLocationName(locationName));
+        }
+
+        function getLocationCoords(locationName) {
+            const normalizedName = normalizeLocationName(locationName);
+            return locationCoords[locationName] || locationCoords[normalizedName] || null;
+        }
+
+        function getLocationDisplayName(locationName) {
+            const normalizedName = normalizeLocationName(locationName);
+            return locationDisplayNames[normalizedName] || normalizedName;
+        }
+
+        function buildMapPopupHtml(title, date, previewText, mediaCount, entryIndex) {
+            const mediaDetails = mediaCount > 0
+                ? `<div class="mt-2 border-t pt-1 font-mono text-[10px] text-amber-800">
+                        <strong>Funde:</strong> ${mediaCount} Medien im Archiv
+                   </div>`
+                : '';
+
+            const openDiaryButton = entryIndex >= 0
+                ? `<button onclick="switchMode('diary'); selectEntry(${entryIndex});" 
+                        class="w-full mt-2 bg-[#a16207] text-white text-[11px] py-1 px-2 rounded hover:bg-amber-800 font-sans transition">
+                        Tagebuch öffnen
+                   </button>`
+                : '';
+
+            return `
+                <div class="p-2 font-retro-serif">
+                    <h4 class="font-bold text-sm text-[#3e2a18] m-0 border-b pb-1">${title}</h4>
+                    <p class="text-xs text-stone-600 my-1">Besucht am: <strong class="font-mono">${date}</strong></p>
+                    <p class="text-xs italic line-clamp-2 mt-1 text-stone-700">"${previewText}"</p>
+                    ${mediaDetails}
+                    ${openDiaryButton}
+                </div>
+            `;
+        }
+
+        function addMapMarker(coords, popupHtml) {
+            const marker = L.circleMarker(coords, {
+                radius: 7,
+                color: '#3e2a18',
+                fillColor: '#c5a880',
+                fillOpacity: 0.9,
+                weight: 2
+            }).addTo(mapInstance);
+
+            marker.bindPopup(popupHtml);
+            mapMarkers.push(marker);
+        }
+
+        // Initialize vintage global Leaflet map framework
+        function initInteractiveMap() {
+            if (mapInstance) return; // Prevent double initialization
+            
+            // Center map on the Atlantic Ocean to capture both Europe and the US East Coast
+            mapInstance = L.map('map-canvas', {
+                center: [43.0, -35.0],
+                zoom: 3,
+                minZoom: 2,
+                maxZoom: 12
+            });
+
+            // Use vintage styled CartoDB Positron maps
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            }).addTo(mapInstance);
+
+            // Create customized vintage brass/gold circle marker style
+            const geojsonMarkerOptions = {
+                radius: 8,
+                fillBackgroundColor: "#a16207",
+                color: "#5c3e21",
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            };
+
+            // Plot all mapped points chronologically to draw voyager path lines
+            const polylinePoints = [];
+            
+            // Map markers for unique location lists
+            const plottedLocations = new Set();
+
+            diaryEntries.forEach((entry, eIdx) => {
+                entry.locations.forEach(loc => {
+                    if (isExcludedMapPinLocation(loc.name)) {
+                        return;
+                    }
+
+                    const coords = getLocationCoords(loc.name);
+                    if (coords) {
+                        polylinePoints.push(coords);
+
+                        const normalizedName = normalizeLocationName(loc.name);
+                        if (!plottedLocations.has(normalizedName)) {
+                            plottedLocations.add(normalizedName);
+
+                            const popupHtml = buildMapPopupHtml(
+                                getLocationDisplayName(loc.name),
+                                entry.date,
+                                `${entry.customText.substring(0,60)}...`,
+                                loc.media.length,
+                                eIdx
+                            );
+
+                            addMapMarker(coords, popupHtml);
+                        }
+                    }
+                });
+            });
+
+            supplementalMapPins.forEach(pin => {
+                const normalizedName = normalizeLocationName(pin.name);
+                if (plottedLocations.has(normalizedName)) {
+                    return;
+                }
+
+                plottedLocations.add(normalizedName);
+                const relatedEntryIndex = diaryEntries.findIndex(entry => entry.date === pin.entryDate);
+                const relatedEntry = relatedEntryIndex >= 0 ? diaryEntries[relatedEntryIndex] : null;
+                const previewText = relatedEntry
+                    ? `${relatedEntry.customText.substring(0,60)}...`
+                    : pin.description;
+                const popupHtml = buildMapPopupHtml(
+                    pin.name,
+                    pin.date,
+                    previewText,
+                    0,
+                    relatedEntryIndex
+                );
+
+                addMapMarker(pin.coords, popupHtml);
+            });
+
+            // Draw nostalgic dotted travel paths across the Atlantic ocean
+            if (polylinePoints.length > 1) {
+                const travelPath = L.polyline(polylinePoints, {
+                    color: '#854d0e',
+                    weight: 3,
+                    opacity: 0.7,
+                    dashArray: '5, 8',
+                    lineJoin: 'round'
+                }).addTo(mapInstance);
+                
+                // Automatically fit map viewport bounds to encompass entire voyage path on load
+                mapInstance.fitBounds(travelPath.getBounds(), { padding: [30, 30] });
+            } else {
+                mapInstance.setView([43.0, -35.0], 3);
+            }
+        }
+    </script>
+</body>
+</html>

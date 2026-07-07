@@ -1,0 +1,1 @@
+Hierarchische Mindmap aus den zwei Tagebuch-Transkriptionen im MindMap_Inbox-Ordner. Ebene 1: Datum oder Zeitraum. Die Notiz jedes Zeit-Eintrags enthält den zugehörigen Originaltext. Ebene 2: im jeweiligen Eintrag genannte Orte.
