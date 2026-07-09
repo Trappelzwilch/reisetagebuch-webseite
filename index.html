@@ -99,6 +99,84 @@
             color: rgba(161, 98, 7, 0.6);
             transform: rotate(-8deg);
         }
+
+
+        /* Mobile Optimierung: Stationenliste und Reisebericht sollen ohne langes Scrollen erreichbar sein */
+        #diary-mode-panel, #map-mode-panel, #stationen-navigator {
+            scroll-margin-top: 110px;
+        }
+
+        .mobile-jump-bar {
+            position: sticky;
+            top: 76px;
+            z-index: 30;
+            backdrop-filter: blur(8px);
+        }
+
+        .diary-nav-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            border-radius: 0.65rem;
+            border: 1px solid #d8caa5;
+            background: #fff7ed;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #5c3e21;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+
+        .diary-nav-button:hover {
+            background: #ebdcb9;
+            transform: translateY(-1px);
+        }
+
+        .diary-nav-button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        @media (max-width: 1023px) {
+            body {
+                scroll-padding-top: 115px;
+            }
+
+            header .max-w-7xl {
+                gap: 0.75rem;
+            }
+
+            header button {
+                white-space: nowrap;
+            }
+
+            main {
+                gap: 1rem;
+            }
+
+            #stationen-navigator {
+                max-height: none;
+            }
+
+            #logbook-list {
+                max-height: 42vh;
+            }
+
+            #diary-mode-panel {
+                padding: 1rem;
+            }
+
+            #diary-title {
+                font-size: 1.85rem;
+                line-height: 2.15rem;
+            }
+
+            .polaroid:hover {
+                transform: rotate(0deg) scale(1.01);
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-amber-100 selection:text-amber-900">
@@ -138,9 +216,29 @@
 
     <!-- MAIN INTERACTIVE APP CONTAINER -->
     <main class="flex-grow max-w-7xl w-full mx-auto p-4 flex flex-col lg:flex-row gap-6 relative">
+
+        <!-- MOBILE QUICK NAVIGATION: avoids long scrolling between stations and report -->
+        <div class="mobile-jump-bar lg:hidden bg-[#f4efe2]/90 border border-[#d8caa5] rounded-xl shadow-sm p-2 flex gap-2 overflow-x-auto">
+            <button onclick="scrollToStations()" class="diary-nav-button shrink-0">
+                <i data-lucide="list" class="w-4 h-4"></i>
+                Stationen
+            </button>
+            <button onclick="scrollToDiaryPanel()" class="diary-nav-button shrink-0">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                Reisebericht
+            </button>
+            <button onclick="selectAdjacentEntry(-1, true)" class="diary-nav-button shrink-0">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                Zurück
+            </button>
+            <button onclick="selectAdjacentEntry(1, true)" class="diary-nav-button shrink-0">
+                Weiter
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        </div>
         
         <!-- SIDEBAR: Interactive Date Logs (Always visible as navigator on desktop) -->
-        <aside class="w-full lg:w-80 flex flex-col shrink-0 gap-4">
+        <aside id="stationen-navigator" class="w-full lg:w-80 flex flex-col shrink-0 gap-4">
             <!-- Search & Filter Log Card -->
             <div class="bg-white p-4 rounded-xl shadow-md border border-[#e3dac1]">
                 <h3 class="font-retro-serif font-bold text-lg text-[#3e2a18] mb-3 flex items-center gap-2">
@@ -187,6 +285,22 @@
                         <span>Reisezeitraum · 1954/1955</span>
                     </div>
                     <h2 id="diary-title" class="font-retro-serif text-3xl sm:text-4xl font-bold text-[#3e2a18] italic">---</h2>
+                </div>
+
+                <!-- DIARY ENTRY NAVIGATION: direct paging through Reiseberichte -->
+                <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-2 mb-5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                    <button id="entry-prev-btn" onclick="selectAdjacentEntry(-1, true)" class="diary-nav-button">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        Vorherige Station
+                    </button>
+                    <button onclick="scrollToStations()" class="diary-nav-button">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                        Zurück zu Reise-Stationen
+                    </button>
+                    <button id="entry-next-btn" onclick="selectAdjacentEntry(1, true)" class="diary-nav-button">
+                        Nächste Station
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
                 </div>
 
                 <!-- Document Body Content & Audio Narrator -->
@@ -559,7 +673,7 @@
                     : 'bg-amber-50 text-amber-950 border-amber-200 hover:bg-amber-100'
                 }`;
                 
-                dateBtn.onclick = () => selectEntry(idx);
+                dateBtn.onclick = () => selectEntry(idx, true);
                 
                 // Date label
                 const dateHeader = document.createElement('div');
@@ -598,12 +712,13 @@
         }
 
         // Display Chosen Diary Entry details with dynamic text fetching from ./documents
-        async function selectEntry(index) {
+        async function selectEntry(index, shouldScrollToReport = false) {
             activeIndex = index;
             const entry = diaryEntries[index];
             stopReading();
             
             renderLogbookList(document.getElementById('search-input').value);
+            updateEntryNavigationButtons();
 
             document.getElementById('diary-title').innerText = `${entry.date} — Reisebericht`;
             document.getElementById('diary-filename').innerText = entry.textDoc || '---';
@@ -736,6 +851,37 @@
             }
 
             lucide.createIcons();
+            if (shouldScrollToReport) {
+                scrollToDiaryPanel();
+            }
+        }
+
+        function scrollToDiaryPanel() {
+            const panel = document.getElementById('diary-mode-panel');
+            if (panel) {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function scrollToStations() {
+            const stationen = document.getElementById('stationen-navigator');
+            if (stationen) {
+                stationen.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function selectAdjacentEntry(direction, shouldScrollToReport = true) {
+            if (!Array.isArray(diaryEntries) || diaryEntries.length === 0) return;
+            const nextIndex = Math.min(Math.max(activeIndex + direction, 0), diaryEntries.length - 1);
+            if (nextIndex === activeIndex) return;
+            selectEntry(nextIndex, shouldScrollToReport);
+        }
+
+        function updateEntryNavigationButtons() {
+            const prevBtn = document.getElementById('entry-prev-btn');
+            const nextBtn = document.getElementById('entry-next-btn');
+            if (prevBtn) prevBtn.disabled = activeIndex <= 0;
+            if (nextBtn) nextBtn.disabled = activeIndex >= diaryEntries.length - 1;
         }
 
         // Save customized edited text logs locally on-the-fly
@@ -964,7 +1110,7 @@
             "Cleveland OH": [41.4993, -81.6944],
             "Detroit MI": [42.3314, -83.0458],
             "Plymouth Assembly Plant Detroit MI": [42.3834, -83.1024],
-            "Plymouth": [42.3834, -83.1024],
+            "Plymouth": [50.3755, -4.1427],
             "General Electric Nela Park Cleveland OH": [41.5317, -81.5707],
             "Ford Dearborn MI": [42.3223, -83.1763],
             "Akron": [41.0814, -81.5190],
@@ -975,8 +1121,8 @@
         const excludedMapPinLocations = new Set(["Saturnia", "Liberte", "Liberté"]);
 
         const locationDisplayNames = {
-            "Plymouth Assembly Plant Detroit MI": "Plymouth",
-            "Plymouth": "Plymouth"
+            "Plymouth Assembly Plant Detroit MI": "Plymouth Assembly Plant, Detroit",
+            "Plymouth": "Plymouth, UK"
         };
 
         const supplementalMapPins = [
@@ -1015,7 +1161,7 @@
                 : '';
 
             const openDiaryButton = entryIndex >= 0
-                ? `<button onclick="switchMode('diary'); selectEntry(${entryIndex});" 
+                ? `<button onclick="switchMode('diary'); selectEntry(${entryIndex}, true);" 
                         class="w-full mt-2 bg-[#a16207] text-white text-[11px] py-1 px-2 rounded hover:bg-amber-800 font-sans transition">
                         Tagebuch öffnen
                    </button>`
